@@ -111,6 +111,7 @@ tests/MeetingAgent.Tests/
 │   └── Fakes/
 ├── Notifications/
 ├── Persistence/
+│   └── Fakes/
 ├── Risk/
 ├── Scheduling/
 │   └── Fakes/
@@ -142,4 +143,5 @@ Somente `prd.md` e `spec.md` são commitados, e a cópia deles é o primeiro com
 
 - `docs/planos/`: planos históricos de implementação (`plano-rfxx-rfyy.md`).
 - `docs/auditoria-conformidade.md`: relatório de conformidade do código com as regras de negócio, com o status dos desvios e o mapeamento das regras para os testes.
+- `deploy/`: Docker Compose da aplicação com PostgreSQL e override opcional de desenvolvimento.
 - `.env.example` (raiz): modelo das variáveis de ambiente da aplicação, sem segredos.

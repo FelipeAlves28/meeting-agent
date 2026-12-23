@@ -4,7 +4,7 @@
 
 - xUnit 2.9.3; sem biblioteca de mock.
 - Dependências são substituídas por fakes escritos à mão, com prefixo `Fake` (`FakeClock`, `FakeMessageChannel`).
-- Testes de repositório usam SQLite em memória (`DataSource=:memory:`) com `AppDbContext`, nunca o banco real.
+- Testes de repositório usam SQLite em memória (`DataSource=:memory:`) com `AppDbContext`, nunca o banco real. A aplicação usa PostgreSQL; o pacote do SQLite existe só no projeto de testes, e nenhum teste abre conexão com PostgreSQL.
 
 ## Organização
 

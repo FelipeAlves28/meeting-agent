@@ -8,7 +8,8 @@ Agente de IA para confirmação e reagendamento de reuniões de implantação: s
 
 - .NET 10
 - ASP.NET Core MVC com Razor
-- EF Core com SQLite
+- EF Core com PostgreSQL (Npgsql); testes com banco em SQLite em memória
+- Docker Compose (aplicação e PostgreSQL)
 - Microsoft.Extensions.AI (OpenAI), MailKit, Google Calendar API
 - xUnit
 
@@ -20,7 +21,7 @@ Onion Architecture com DDD, em um único processo. Regras de negócio no Domain;
 
 - `MeetingAgent.Domain`: entidades, enums e contratos de repositório.
 - `MeetingAgent.Application`: casos de uso, DTOs e interfaces.
-- `MeetingAgent.Infrastructure`: EF Core, SQLite e integrações externas.
+- `MeetingAgent.Infrastructure`: EF Core, PostgreSQL e integrações externas.
 - `MeetingAgent.Web`: MVC, Razor, webhooks e composição em `Program.cs`.
 - `tests/MeetingAgent.Tests`: testes xUnit.
 

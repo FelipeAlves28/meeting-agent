@@ -23,10 +23,11 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
-# SQLite (dev database)
+# Bancos locais e backups (pg_dump)
 *.db
 *.db-shm
 *.db-wal
+*.dump
 
 # Local secrets
 appsettings.*.local.json
