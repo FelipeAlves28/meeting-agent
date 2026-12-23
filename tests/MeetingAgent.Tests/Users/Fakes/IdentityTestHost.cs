@@ -12,7 +12,7 @@ public sealed class IdentityTestHost : IDisposable
 {
     private readonly SqliteConnection _connection;
 
-    public IdentityTestHost(Action<IServiceCollection>? configure = null, bool createSchema = true)
+    public IdentityTestHost(Action<IServiceCollection>? configure = null, bool seedRoles = true)
     {
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
@@ -34,12 +34,12 @@ public sealed class IdentityTestHost : IDisposable
 
         Provider = services.BuildServiceProvider();
 
-        if (!createSchema)
-            return;
-
         using var scope = Provider.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         dbContext.Database.EnsureCreated();
+
+        if (!seedRoles)
+            return;
 
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var role in Roles.All)

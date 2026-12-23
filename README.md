@@ -10,7 +10,7 @@ Agente de IA para **confirmação e reagendamento de reuniões de implantação*
 
 - .NET 10 · ASP.NET Core MVC + Razor
 - Arquitetura em camadas: **Domain · Application · Infrastructure · Web** (+ Tests)
-- EF Core + SQLite (dev)
+- EF Core + PostgreSQL 19 (Npgsql), provisionado por Docker Compose
 - IA: OpenAI via `Microsoft.Extensions.AI` (`gpt-4o-mini`)
 - Canais: WhatsApp via WAHA (WhatsApp HTTP API) e SMTP (MailKit)
 - Calendário: Google Calendar API (service account)
@@ -52,36 +52,79 @@ Todas as chamadas externas (IA, WhatsApp, e-mail, calendário) têm **fallback d
 ## Como rodar
 
 ### Pré-requisitos
-- SDK do .NET 10
+- Docker com Docker Compose 2.30 ou superior (`env_file` com `format: raw`)
+- SDK do .NET 10 (para rodar com `dotnet run` e para os testes)
 
-### Passos
+### Aplicação e banco com Docker Compose
+Copie `.env.example` para `.env`, na raiz, e preencha `POSTGRES_PASSWORD`, `DB_PASSWORD`, `UserAdmin__InitialAdminEmail` e `UserAdmin__InitialAdminPassword`. Depois, na raiz do repositório:
+
 ```bash
-# na raiz do repositório
+docker compose --env-file .env -f deploy/docker-compose.yml up -d --build
+```
+
+A aplicação sobe em **http://localhost:8080**. O banco não é publicado na rede do host.
+
+- `DB_USER` e `DB_PASSWORD` são as credenciais que a aplicação usa e devem ter os **mesmos valores** de `POSTGRES_USER` e `POSTGRES_PASSWORD`. Se forem diferentes, a autenticação falha e o `app` reinicia continuamente, com o erro no log.
+- A imagem do PostgreSQL só aplica `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` no primeiro start, com o volume vazio. Alterá-las depois no `.env` não muda o banco existente.
+- Os dados ficam no volume nomeado `meetingagent_postgres-data` e sobrevivem a `docker compose down`. O comando `down -v` **apaga** o volume e os dados.
+
+### Aplicação com `dotnet run`
+O override `deploy/docker-compose.dev.yml` publica o banco somente em `127.0.0.1:5432`:
+
+```bash
+# na raiz do repositório: sobe só o banco (o .env também é exigido aqui)
+docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml up -d postgres
+
 dotnet build MeetingAgent.slnx
 
-# defina a senha do administrador inicial (guardada em User Secrets, fora do repositório)
+# configuração guardada em User Secrets, fora do repositório
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Database=meetingagent;Username=meetingagent;Password=<senha-do-banco>" --project MeetingAgent.Web
+dotnet user-secrets set "UserAdmin:InitialAdminEmail" "<seu-email>" --project MeetingAgent.Web
 dotnet user-secrets set "UserAdmin:InitialAdminPassword" "<senha-forte>" --project MeetingAgent.Web
 
 # subir a aplicação web
 dotnet run --project MeetingAgent.Web --launch-profile http
 ```
 
-A aplicação sobe em **http://localhost:5095**. O banco SQLite é criado e migrado automaticamente no primeiro start. Apenas o usuário administrador é provisionado — não há reuniões ou dados de exemplo pré-inseridos.
+A aplicação sobe em **http://localhost:5095**.
+
+`ConnectionStrings:Default` é obrigatória: sem ela a aplicação não inicia. Em toda subida, as migrations pendentes são aplicadas antes do seed; se o banco estiver inacessível ou uma migration falhar, a inicialização é interrompida. Apenas o usuário administrador é provisionado — não há reuniões ou dados de exemplo pré-inseridos.
 
 ### Usuário inicial
 
 | Papel          | E-mail                            | Senha                                        |
 |----------------|-----------------------------------|----------------------------------------------|
-| Administrador  | `admin@meetingagent.local`        | a definida em `UserAdmin:InitialAdminPassword` |
+| Administrador  | o definido em `UserAdmin:InitialAdminEmail` | a definida em `UserAdmin:InitialAdminPassword` |
 
-- A senha **não** fica no repositório. Defina-a por User Secrets (comando acima, válido em desenvolvimento) ou pela variável de ambiente `UserAdmin__InitialAdminPassword` (ex.: App Settings no Azure). Mínimo de 8 caracteres.
-- Sem essa configuração, o administrador **não é criado** e a inicialização registra um aviso no log. Uma conta já existente nunca é alterada pelo seed.
+- O e-mail e a senha **não** ficam no repositório. Defina-os por User Secrets (comandos acima, válidos em desenvolvimento) ou pelas variáveis de ambiente `UserAdmin__InitialAdminEmail` e `UserAdmin__InitialAdminPassword` (`.env` do compose ou App Settings no Azure). Senha com mínimo de 8 caracteres.
+- Sem o e-mail ou a senha, o administrador **não é criado** e a inicialização registra um aviso no log. Uma conta já existente nunca é alterada pelo seed.
 - O **Administrador** vê todas as reuniões e pode executar a rotina do agente.
 - O **Implantador** vê apenas as próprias reuniões e recebe as notificações.
 
 ### Rodar os testes
 ```bash
 dotnet test
+```
+
+Os testes com banco usam SQLite em memória e não exigem Docker.
+
+### Backup e restore do banco
+Com o compose no ar, na raiz do repositório. O `pg_dump` conecta pelo socket local do container e não pede senha:
+
+```bash
+docker compose --env-file .env -f deploy/docker-compose.yml exec postgres sh -c 'pg_dump -Fc -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/meetingagent.dump'
+docker compose --env-file .env -f deploy/docker-compose.yml cp postgres:/tmp/meetingagent.dump ./meetingagent.dump
+```
+
+O arquivo copiado fica no host, fora do volume do banco. Ele contém dados de clientes: guarde-o em local protegido e não o versione. Use `cp`, e não o redirecionamento `>`, que no Windows PowerShell 5.1 corrompe o dump.
+
+O restore **substitui** os dados atuais e roda com o `app` parado:
+
+```bash
+docker compose --env-file .env -f deploy/docker-compose.yml stop app
+docker compose --env-file .env -f deploy/docker-compose.yml cp ./meetingagent.dump postgres:/tmp/meetingagent.dump
+docker compose --env-file .env -f deploy/docker-compose.yml exec postgres sh -c 'pg_restore --clean --if-exists --single-transaction -U $POSTGRES_USER -d $POSTGRES_DB /tmp/meetingagent.dump'
+docker compose --env-file .env -f deploy/docker-compose.yml start app
 ```
 
 ---
@@ -148,7 +191,7 @@ Na lista e nos detalhes das reuniões, o badge **Risco no-show** (Baixo/Médio/A
 
 ## Configuração das chaves (integrações reais)
 
-O arquivo [`.env.example`](.env.example) lista todas as variáveis de ambiente suportadas (`Secao__Chave`). O ASP.NET Core **não lê `.env` sozinho**: use-o como referência, com `docker run --env-file .env`, ou exportando as variáveis no shell. Localmente prefira `dotnet user-secrets`; no Azure use App Settings ([deploy-azure.md](deploy-azure.md)). O `.env` real é ignorado pelo git.
+O arquivo [`.env.example`](.env.example) lista todas as variáveis de ambiente suportadas (`Secao__Chave`). O ASP.NET Core **não lê `.env` sozinho**: use-o como referência, com o Docker Compose, com `docker run --env-file .env`, ou exportando as variáveis no shell. Localmente prefira `dotnet user-secrets`; no Azure use App Settings ([deploy-azure.md](deploy-azure.md)). O `.env` real é ignorado pelo git.
 
 Todas as integrações são opcionais e configuradas nas seções do arquivo `MeetingAgent.Web/appsettings.json`, mostradas abaixo. **Seção vazia = fallback offline** (a aplicação continua funcionando sem a credencial).
 
@@ -220,11 +263,12 @@ Seção `Agent` (ajustáveis): horário comercial, **máximo de reagendamentos**
   "TemporaryPasswordLength": 12,
   "TemporaryPasswordTtlHours": 48,
   "PublicBaseUrl": "http://localhost:5095",
+  "InitialAdminEmail": "",
   "InitialAdminPassword": ""
 }
 ```
 - Senha temporária gerada automaticamente e **enviada por e-mail** (reaproveita o canal SMTP; offline cai no log). `PublicBaseUrl` é o endereço incluído no e-mail de credenciais.
-- `InitialAdminPassword` é a senha do administrador inicial. Mantenha-a vazia no arquivo e informe o valor por User Secrets ou variável de ambiente (ver [Usuário inicial](#usuário-inicial)).
+- `InitialAdminEmail` e `InitialAdminPassword` são o e-mail e a senha do administrador inicial. Mantenha-os vazios no arquivo e informe os valores por User Secrets ou variável de ambiente (ver [Usuário inicial](#usuário-inicial)).
 
 ---
 
@@ -249,6 +293,7 @@ tests/
 docs/
   planos/                       Planos históricos de implementação (plano-rfxx-rfyy.md)
 regras-negocio.md            Fonte canônica das regras de negócio
+deploy/                         Docker Compose da aplicação com PostgreSQL e override de desenvolvimento
 deploy-azure.md                 Guia de deploy no Azure App Service
 Dockerfile                      Imagem de container da aplicação web (não usada pelo deploy no Azure)
 ```
@@ -257,6 +302,5 @@ Dockerfile                      Imagem de container da aplicação web (não usa
 
 ## Observações conhecidas
 
-- `SQLitePCLRaw.lib.e_sqlite3` gera o aviso **NU1903** (vulnerabilidade). Desaparece ao migrar de SQLite para SQL Server.
 - `GoogleCredential.FromFile` gera **CS0618** (obsoleto) no provider de calendário — não bloqueia.
 - A entrada de mensagens do cliente é recebida de verdade pelo **webhook do WAHA** (`/webhooks/whatsapp`); a simulação pela tela de detalhes foi removida. O webhook de inbound de e-mail não faz parte deste MVP.

@@ -15,9 +15,8 @@ public sealed class MessageConfiguration : IEntityTypeConfiguration<Message>
         builder.Property(message => message.Kind)
             .HasConversion<string>()
             .HasMaxLength(30);
-        builder.Property(message => message.Content).IsRequired().HasMaxLength(4000);
+        builder.Property(message => message.Content).IsRequired();
         builder.Property(message => message.DetectedIntent).HasConversion<string>().HasMaxLength(30);
-        builder.Property(message => message.ActionTaken).HasMaxLength(300);
         builder.HasIndex(message => message.SentAtUtc);
     }
 }

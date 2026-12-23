@@ -373,7 +373,7 @@ Antes de consultar a agenda, o agente valida o horário solicitado contra o hor�
 - **RG-ADM.1 — Reenvio de credenciais.** O administrador pode reenviar o acesso: gera nova senha temporária, reinicia a validade e reenvia o e-mail.
 - **RG-ADM.2 — Desativação.** Desativar um usuário invalida suas sessões ativas. Usuário inativo não consegue autenticar.
 - **RG-ADM.3 — A senha temporária não deve ser exibida no formulário de criação.** É gerada pelo sistema; pode ser apresentada **uma única vez** no momento da criação e enviada por e-mail, nunca recuperável depois.
-- **RG-ADM.5 — Administrador inicial por configuração.** Na inicialização, o sistema cria `admin@meetingagent.local` (perfil Administrador) **somente** se `UserAdmin:InitialAdminPassword` estiver configurada (segredo/variável de ambiente, nunca no repositório — RNF08) **e** o usuário ainda não existir; contas existentes nunca são alteradas. Sem a senha configurada, o administrador **não** é criado e a inicialização registra um aviso (sem conter senha). A senha é armazenada apenas como hash (RNF15) e não é registrada em log nem em mensagens de erro.
+- **RG-ADM.5 — Administrador inicial por configuração.** Na inicialização, o sistema cria o administrador (perfil Administrador) com o e-mail de `UserAdmin:InitialAdminEmail` **somente** se esse e-mail e `UserAdmin:InitialAdminPassword` estiverem configurados (segredo/variável de ambiente, nunca no repositório — RNF08) **e** o usuário ainda não existir; contas existentes nunca são alteradas. Sem o e-mail ou a senha, o administrador **não** é criado e a inicialização registra um aviso que cita a opção ausente (sem conter senha). A senha é armazenada apenas como hash (RNF15) e não é registrada em log nem em mensagens de erro.
 
 ---
 
@@ -410,6 +410,7 @@ Antes de consultar a agenda, o agente valida o horário solicitado contra o hor�
 | `TemporaryPasswordLength` | 12 | RF21 |
 | `TemporaryPasswordTtlHours` | 48 | RNF17 |
 | `UserAdmin:SessionTimeoutMinutes` | 30 | RNF09/RNF18 (inatividade até a sessão expirar; deve ser > 0) |
+| `UserAdmin:InitialAdminEmail` | (vazio — admin inicial não é criado) | RG-ADM.5 |
 | `UserAdmin:InitialAdminPassword` | (vazio — admin inicial não é criado) | RG-ADM.5/RNF08/RNF15 |
 | `Waha:HmacKey` | (vazio — webhook rejeitado com 403 fora de Development) | RG-CANAL.1/RNF08 |
 
@@ -469,7 +470,7 @@ ConfirmationSent ──sem interação após timeout (RF11)──▶ NoResponse
 | Administração de usuários (criar/listar/ativar/desativar/primeiro acesso) | RF19–RF23 | Implementado |
 | Administração — editar, alterar perfil, excluir, auto-proteção | RF19 (revisado), RF24, RF25, RF26 | Implementado |
 | Integridade da sessão (exclusão/desativação de logado) | RNF18 | Implementado |
-| Administrador inicial com senha por configuração | RG-ADM.5, RNF08, RNF15 | Implementado |
+| Administrador inicial com e-mail e senha por configuração | RG-ADM.5, RNF08, RNF15 | Implementado |
 | Não funcionais | RNF07–RNF09, RNF14–RNF17 | Implementado |
 | Status da reunião como resultado efetivo + confirmação após sucesso da operação | RF61, RF64, RF65, RF66, RF06 (revisado), RG-STATUS | Implementado |
 | Cancelamento sem reagendamento (encerra o fluxo, não sugere horários, notifica) | RF62, RF63, RG-CANCEL | Implementado |

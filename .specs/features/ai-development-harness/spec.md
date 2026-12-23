@@ -67,7 +67,7 @@ Dimensions sweep (Medium): remaining dimensions N/A because the feature entrega 
 
 1. The system SHALL contain exactly six files in `.claude/rules/`: `Architecture.md`, `DependencyRules.md`, `DevelopmentPrinciples.md`, `DirectoryStructure.md`, `NamingConventions.md`, `TestingConventions.md`.
 2. The system SHALL contain `CLAUDE.md` at the repository root with the sections `Descrição`, `Tecnologias`, `Arquitetura`, `Estrutura`, `Regras`, `Comandos` and `Fluxo de desenvolvimento`.
-3. The `Tecnologias` section of `CLAUDE.md` SHALL list .NET 10, ASP.NET Core MVC with Razor, Entity Framework Core with SQLite and xUnit, and SHALL NOT list FluentValidation.
+3. The `Tecnologias` section of `CLAUDE.md` SHALL list .NET 10, ASP.NET Core MVC with Razor, Entity Framework Core with PostgreSQL (Npgsql) and xUnit, and SHALL NOT list FluentValidation.
 4. The `Estrutura` section of `CLAUDE.md` SHALL list the five projects (`Domain`, `Application`, `Infrastructure`, `Web`, `Tests`) in one line each and link `DirectoryStructure.md` for the folder trees.
 5. The `Regras` section of `CLAUDE.md` SHALL link each of the six rule files.
 6. The `Comandos` section of `CLAUDE.md` SHALL list `dotnet build MeetingAgent.slnx`, `dotnet test` and `dotnet run --project src/MeetingAgent.Web --launch-profile http`.
@@ -117,7 +117,7 @@ Dimensions sweep (Medium): remaining dimensions N/A because the feature entrega 
 4. `DirectoryStructure.md` SHALL state that empty or generic folders are not created, and SHALL document `.specs/features/<feature>/` holding `spec.md` and `prd.md`.
 5. `NamingConventions.md` SHALL contain the table of PRD §7 (PascalCase for classes, methods, properties, enums, constants and folders; `IPascalCase` for interfaces; camelCase for variables and parameters; `MeetingAgent.Name` for projects).
 6. `NamingConventions.md` SHALL contain rows for: entity, repository (`I<Name>Repository` / `<Name>Repository`), service (`<Name>Service`, `I<Name>AppService`), DTO (`<Name>Dto`), ViewModel (`<Name>ViewModel`), controller (`<Name>Controller`), view and partial (`_` prefix), options (`<Name>Options`), private field (`_camelCase`) and tests (pointing to `TestingConventions.md`).
-7. `TestingConventions.md` SHALL state xUnit 2.9.3, no mocking library, hand-written fakes (`Fake` prefix) and in-memory SQLite for repository tests.
+7. `TestingConventions.md` SHALL state xUnit 2.9.3, no mocking library, hand-written fakes (`Fake` prefix) and in-memory SQLite for repository tests, while the application uses PostgreSQL.
 8. `TestingConventions.md` SHALL define the test name `MethodName_WhenScenario_ShouldResult` with the example `ClassifyAsync_WhenMessageAgrees_ShouldReturnConfirm` and the location `tests/MeetingAgent.Tests/<Module>/<Class>Tests.cs`.
 9. `TestingConventions.md` SHALL require tests that are independent, deterministic and free of real external services, and SHALL require running the tests related to the change and the full `dotnet test` before reporting completion.
 10. `TestingConventions.md` SHALL state that no numeric coverage threshold is configured and that tests for Web endpoints and middlewares do not exist in the test project today.

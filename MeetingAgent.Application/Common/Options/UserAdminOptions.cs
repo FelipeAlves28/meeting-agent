@@ -12,5 +12,7 @@ public sealed class UserAdminOptions
 
     public string PublicBaseUrl { get; set; } = "http://localhost:5095";
 
+    public string? InitialAdminEmail { get; set; }
+
     public string? InitialAdminPassword { get; set; }
 }

@@ -8,5 +8,6 @@ tests/
 **/*.db
 **/*.db-shm
 **/*.db-wal
+**/*.dump
 **/*.orig
 **/.azure/
