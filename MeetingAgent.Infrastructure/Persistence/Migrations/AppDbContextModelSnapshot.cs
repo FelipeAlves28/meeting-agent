@@ -36,8 +36,7 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("Details")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("TimestampUtc")
                         .HasColumnType("timestamp with time zone");
@@ -66,23 +65,19 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("CompanyName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ContactName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
+                        .HasColumnType("text");
 
                     b.Property<string>("PhoneNumber")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -128,8 +123,7 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("ActionTaken")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Channel")
                         .IsRequired()
@@ -138,8 +132,7 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Content")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
+                        .HasColumnType("text");
 
                     b.Property<int>("ConversationId")
                         .HasColumnType("integer");
@@ -191,12 +184,10 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ExternalCalendarEventId")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ImplanterName")
                         .IsRequired()
@@ -209,12 +200,10 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(450)");
 
                     b.Property<string>("MeetingLink")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasColumnType("text");
 
                     b.Property<string>("MeetingType")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("text");
 
                     b.Property<bool>("ReminderSent")
                         .HasColumnType("boolean");
@@ -232,8 +221,7 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
+                        .HasColumnType("text");
 
                     b.Property<string>("_proposedRescheduleSlots")
                         .IsRequired()
@@ -276,8 +264,7 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Message")
                         .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("ReadAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -538,8 +525,7 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                                 .HasColumnType("integer");
 
                             b1.Property<string>("AdditionalNotes")
-                                .HasMaxLength(2000)
-                                .HasColumnType("character varying(2000)")
+                                .HasColumnType("text")
                                 .HasColumnName("ContextAdditionalNotes");
 
                             b1.Property<DateTime?>("EndUtc")
@@ -547,13 +533,11 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                                 .HasColumnName("ContextEndUtc");
 
                             b1.Property<string>("Observations")
-                                .HasMaxLength(2000)
-                                .HasColumnType("character varying(2000)")
+                                .HasColumnType("text")
                                 .HasColumnName("ContextObservations");
 
                             b1.Property<string>("RepresentativeName")
-                                .HasMaxLength(256)
-                                .HasColumnType("character varying(256)")
+                                .HasColumnType("text")
                                 .HasColumnName("ContextRepresentativeName");
 
                             b1.HasKey("MeetingId");

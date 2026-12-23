@@ -15,11 +15,7 @@ public sealed class MeetingConfiguration : IEntityTypeConfiguration<Meeting>
         builder.HasKey(meeting => meeting.Id);
         builder.Property(meeting => meeting.ImplanterUserId).IsRequired().HasMaxLength(450);
         builder.Property(meeting => meeting.ImplanterName).IsRequired().HasMaxLength(256);
-        builder.Property(meeting => meeting.Title).IsRequired().HasMaxLength(300);
-        builder.Property(meeting => meeting.MeetingType).HasMaxLength(100);
-        builder.Property(meeting => meeting.Description).HasMaxLength(4000);
-        builder.Property(meeting => meeting.MeetingLink).HasMaxLength(500);
-        builder.Property(meeting => meeting.ExternalCalendarEventId).HasMaxLength(200);
+        builder.Property(meeting => meeting.Title).IsRequired();
         builder.Property(meeting => meeting.Status).HasConversion<string>().HasMaxLength(30);
 
         ConfigureContext(builder);
@@ -46,14 +42,11 @@ public sealed class MeetingConfiguration : IEntityTypeConfiguration<Meeting>
         builder.OwnsOne(meeting => meeting.Context, context =>
         {
             context.Property(value => value.RepresentativeName)
-                .HasColumnName("ContextRepresentativeName")
-                .HasMaxLength(256);
+                .HasColumnName("ContextRepresentativeName");
             context.Property(value => value.Observations)
-                .HasColumnName("ContextObservations")
-                .HasMaxLength(2000);
+                .HasColumnName("ContextObservations");
             context.Property(value => value.AdditionalNotes)
-                .HasColumnName("ContextAdditionalNotes")
-                .HasMaxLength(2000);
+                .HasColumnName("ContextAdditionalNotes");
             context.Property(value => value.EndUtc)
                 .HasColumnName("ContextEndUtc");
         });

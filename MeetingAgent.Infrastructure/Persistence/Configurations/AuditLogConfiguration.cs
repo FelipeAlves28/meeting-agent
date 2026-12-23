@@ -12,7 +12,6 @@ public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(log => log.Action).IsRequired().HasMaxLength(100);
         builder.Property(log => log.UserId).HasMaxLength(450);
         builder.Property(log => log.UserName).HasMaxLength(256);
-        builder.Property(log => log.Details).HasMaxLength(2000);
         builder.HasIndex(log => log.TimestampUtc);
     }
 }

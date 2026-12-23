@@ -65,7 +65,7 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                     TimestampUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UserId = table.Column<string>(type: "character varying(450)", maxLength: 450, nullable: true),
                     UserName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    Details = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
+                    Details = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -78,10 +78,10 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    ContactName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
-                    CompanyName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
-                    Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    PhoneNumber = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true),
+                    ContactName = table.Column<string>(type: "text", nullable: true),
+                    CompanyName = table.Column<string>(type: "text", nullable: true),
+                    Email = table.Column<string>(type: "text", nullable: true),
+                    PhoneNumber = table.Column<string>(type: "text", nullable: true),
                     CreatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
@@ -98,7 +98,7 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                     ImplanterUserId = table.Column<string>(type: "character varying(450)", maxLength: 450, nullable: false),
                     MeetingId = table.Column<int>(type: "integer", nullable: false),
                     Reason = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    Message = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: false),
+                    Message = table.Column<string>(type: "text", nullable: false),
                     CreatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     IsRead = table.Column<bool>(type: "boolean", nullable: false),
                     ReadAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
@@ -223,18 +223,18 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                     ImplanterUserId = table.Column<string>(type: "character varying(450)", maxLength: 450, nullable: false),
                     ImplanterName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
                     ClientId = table.Column<int>(type: "integer", nullable: false),
-                    Title = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
-                    MeetingType = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
-                    Description = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true),
-                    ContextRepresentativeName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    ContextObservations = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
-                    ContextAdditionalNotes = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
+                    Title = table.Column<string>(type: "text", nullable: false),
+                    MeetingType = table.Column<string>(type: "text", nullable: true),
+                    Description = table.Column<string>(type: "text", nullable: true),
+                    ContextRepresentativeName = table.Column<string>(type: "text", nullable: true),
+                    ContextObservations = table.Column<string>(type: "text", nullable: true),
+                    ContextAdditionalNotes = table.Column<string>(type: "text", nullable: true),
                     ContextEndUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     ScheduledAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    MeetingLink = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    MeetingLink = table.Column<string>(type: "text", nullable: true),
                     Status = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
                     ConsecutiveRescheduleCount = table.Column<int>(type: "integer", nullable: false),
-                    ExternalCalendarEventId = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    ExternalCalendarEventId = table.Column<string>(type: "text", nullable: true),
                     ReminderSent = table.Column<bool>(type: "boolean", nullable: false),
                     ReminderSentAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     CreatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -283,11 +283,11 @@ namespace MeetingAgent.Infrastructure.Persistence.Migrations
                     Direction = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     Channel = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     Kind = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
-                    Content = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: false),
+                    Content = table.Column<string>(type: "text", nullable: false),
                     SentAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     DetectedIntent = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true),
                     IntentConfidence = table.Column<double>(type: "double precision", nullable: true),
-                    ActionTaken = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true)
+                    ActionTaken = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
