@@ -5,7 +5,9 @@ services:
     build:
       context: ..
     restart: unless-stopped
-    env_file: ../.env
+    env_file:
+      - path: ../.env
+        format: raw
     environment:
       ConnectionStrings__Default: "Host=postgres;Database=${POSTGRES_DB:?defina POSTGRES_DB no .env};Username=${DB_USER:?defina DB_USER no .env};Password=${DB_PASSWORD:?defina DB_PASSWORD no .env}"
     ports:

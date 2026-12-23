@@ -52,7 +52,7 @@ Todas as chamadas externas (IA, WhatsApp, e-mail, calendário) têm **fallback d
 ## Como rodar
 
 ### Pré-requisitos
-- Docker com Docker Compose
+- Docker com Docker Compose 2.30 ou superior (`env_file` com `format: raw`)
 - SDK do .NET 10 (para rodar com `dotnet run` e para os testes)
 
 ### Aplicação e banco com Docker Compose
