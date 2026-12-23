@@ -2,6 +2,7 @@ using MeetingAgent.Application.Common.Options;
 using MeetingAgent.Domain.Identity;
 using MeetingAgent.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -10,8 +11,6 @@ namespace MeetingAgent.Infrastructure.Persistence;
 
 public static class DatabaseSeeder
 {
-    private const string InitialAdminEmail = "admin@meetingagent.local";
-
     public static async Task SeedAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
@@ -20,28 +19,45 @@ public static class DatabaseSeeder
         var roleManager = provider.GetRequiredService<RoleManager<IdentityRole>>();
         await EnsureRolesAsync(roleManager);
 
+        var dbContext = provider.GetRequiredService<AppDbContext>();
         var userManager = provider.GetRequiredService<UserManager<ApplicationUser>>();
         var options = provider.GetRequiredService<IOptions<UserAdminOptions>>().Value;
         var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseSeeder).FullName!);
 
-        await EnsureInitialAdministratorAsync(userManager, options, logger);
+        await EnsureInitialAdministratorAsync(dbContext, userManager, options, logger);
     }
 
     private static async Task EnsureInitialAdministratorAsync(
+        AppDbContext dbContext,
         UserManager<ApplicationUser> userManager,
         UserAdminOptions options,
         ILogger logger)
     {
-        if (string.IsNullOrWhiteSpace(options.InitialAdminPassword))
+        var email = options.InitialAdminEmail;
+        var password = options.InitialAdminPassword;
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
+            var missingOptions = new List<string>();
+            if (string.IsNullOrWhiteSpace(email))
+                missingOptions.Add($"{UserAdminOptions.SectionName}:{nameof(UserAdminOptions.InitialAdminEmail)}");
+            if (string.IsNullOrWhiteSpace(password))
+                missingOptions.Add($"{UserAdminOptions.SectionName}:{nameof(UserAdminOptions.InitialAdminPassword)}");
+
             logger.LogWarning(
-                "Administrador inicial {Email} não criado: defina {Option} para habilitá-lo.",
-                InitialAdminEmail,
-                $"{UserAdminOptions.SectionName}:{nameof(UserAdminOptions.InitialAdminPassword)}");
+                "Administrador inicial não criado: defina {Options} para habilitá-lo.",
+                string.Join(", ", missingOptions));
             return;
         }
 
-        await EnsureUserAsync(userManager, InitialAdminEmail, "Administrador do Sistema", options.InitialAdminPassword, Roles.Administrator);
+        await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            dbContext.ChangeTracker.Clear();
+
+            await using var transaction = await dbContext.Database.BeginTransactionAsync();
+            await EnsureUserAsync(userManager, email, "Administrador do Sistema", password, Roles.Administrator);
+            await transaction.CommitAsync();
+        });
     }
 
     private static async Task EnsureRolesAsync(RoleManager<IdentityRole> roleManager)
@@ -74,13 +90,16 @@ public static class DatabaseSeeder
             FullName = fullName
         };
 
-        var result = await userManager.CreateAsync(user, password);
-        if (!result.Succeeded)
-        {
-            var errors = string.Join(", ", result.Errors.Select(error => error.Description));
-            throw new InvalidOperationException($"Falha ao criar o usuário {email}: {errors}");
-        }
+        EnsureSucceeded(await userManager.CreateAsync(user, password), $"Falha ao criar o usuário {email}");
+        EnsureSucceeded(await userManager.AddToRoleAsync(user, role), $"Falha ao atribuir o papel {role} ao usuário {email}");
+    }
 
-        await userManager.AddToRoleAsync(user, role);
+    private static void EnsureSucceeded(IdentityResult result, string failureMessage)
+    {
+        if (result.Succeeded)
+            return;
+
+        var errors = string.Join(", ", result.Errors.Select(error => error.Description));
+        throw new InvalidOperationException($"{failureMessage}: {errors}");
     }
 }
