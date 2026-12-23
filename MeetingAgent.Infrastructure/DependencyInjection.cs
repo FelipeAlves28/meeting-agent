@@ -19,7 +19,6 @@ using MeetingAgent.Infrastructure.Persistence;
 using MeetingAgent.Infrastructure.Scheduling;
 using MeetingAgent.Infrastructure.Time;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -37,12 +36,13 @@ public static class DependencyInjection
         IConfiguration configuration,
         bool allowUnsignedWebhooks = false)
     {
-        var connectionString = configuration.GetConnectionString("Default")
-            ?? "Data Source=meetingagent.db";
+        var connectionString = configuration.GetConnectionString("Default");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Configuração obrigatória ausente: ConnectionStrings:Default.");
 
-        EnsureSqliteDirectoryExists(connectionString);
-
-        services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(
+            connectionString,
+            npgsql => npgsql.EnableRetryOnFailure()));
 
         services
             .AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -71,18 +71,6 @@ public static class DependencyInjection
         services.AddHostedService<MeetingSchedulerHostedService>();
 
         return services;
-    }
-
-    private static void EnsureSqliteDirectoryExists(string connectionString)
-    {
-        var dataSource = new SqliteConnectionStringBuilder(connectionString).DataSource;
-        if (string.IsNullOrWhiteSpace(dataSource) || dataSource == ":memory:")
-            return;
-
-                // O SQLite cria o arquivo, mas não a pasta que o contém.
-        var directory = Path.GetDirectoryName(Path.GetFullPath(dataSource));
-        if (!string.IsNullOrEmpty(directory))
-            Directory.CreateDirectory(directory);
     }
 
     private static void AddMessaging(IServiceCollection services, IConfiguration configuration, bool allowUnsignedWebhooks)

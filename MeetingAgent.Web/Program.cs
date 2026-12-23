@@ -64,6 +64,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+await DatabaseMigrator.MigrateAsync(app.Services);
 await DatabaseSeeder.SeedAsync(app.Services);
 
 app.Run();

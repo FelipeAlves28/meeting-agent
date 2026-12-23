@@ -28,7 +28,7 @@ public sealed class DatabaseSeederTests : IDisposable
                 services.AddSingleton<IOptions<UserAdminOptions>>(Options.Create(_options));
                 services.AddLogging(builder => builder.AddProvider(_logs));
             },
-            createSchema: false);
+            seedRoles: false);
     }
 
     public void Dispose() => _host.Dispose();

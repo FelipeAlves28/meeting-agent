@@ -2,7 +2,6 @@ using MeetingAgent.Application.Common.Options;
 using MeetingAgent.Domain.Identity;
 using MeetingAgent.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -17,9 +16,6 @@ public static class DatabaseSeeder
     {
         using var scope = services.CreateScope();
         var provider = scope.ServiceProvider;
-
-        var dbContext = provider.GetRequiredService<AppDbContext>();
-        await dbContext.Database.MigrateAsync();
 
         var roleManager = provider.GetRequiredService<RoleManager<IdentityRole>>();
         await EnsureRolesAsync(roleManager);
