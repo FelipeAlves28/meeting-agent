@@ -1,7 +1,7 @@
 using MeetingAgent.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 
-namespace MeetingAgent.Tests.Users.Fakes;
+namespace MeetingAgent.Tests.Persistence.Fakes;
 
 public sealed class FakePersistedUserRejectingValidator : IUserValidator<ApplicationUser>
 {
