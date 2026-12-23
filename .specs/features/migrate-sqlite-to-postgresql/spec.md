@@ -1,6 +1,6 @@
 # Migração do SQLite para PostgreSQL com Docker Specification
 
-**Approved**: 2026-12-23 - user: "1. sim 2. não 3. não 4. sim Aprovo"
+**Approved**: 2026-12-23 - user: "1. a 2. sim"
 
 ## Problem Statement
 
@@ -12,7 +12,7 @@ O MeetingAgent persiste em SQLite (arquivo `.db`), que não suporta múltiplas i
 - [ ] Baseline única de migration para PostgreSQL cobrindo as 6 tabelas de negócio e as 7 do Identity.
 - [ ] `docker compose up` sobe aplicação e PostgreSQL, com healthcheck e dados persistidos em volume nomeado.
 - [ ] Migrations aplicadas antes do seed; falha impede a inicialização; administrador inicial configurado só por variáveis de ambiente.
-- [ ] `MeetingRepositoryTests` e os testes da baseline rodando em PostgreSQL via Testcontainers e `dotnet test` completo verde.
+- [ ] Todos os testes automatizados em SQLite em memória, sem exigir Docker, e `dotnet test` completo verde; a baseline é conferida no PostgreSQL do compose.
 
 ## Out of Scope
 
@@ -24,8 +24,9 @@ O MeetingAgent persiste em SQLite (arquivo `.db`), que não suporta múltiplas i
 | Arrays nativos, enum nativo e FKs novas | PRD 3.5 e 3.6: conversões atuais preservadas |
 | Migrations em etapa de deploy independente | PRD 3.7: só não pode ser impedida no futuro |
 | `deploy/user-data.sh` e `DEPLOY-AWS.md` | Não existem no repositório; o AWS foi removido na reorganização anterior. Decisão do desenvolvedor |
-| Migrar `DatabaseSeederTests`, `NotificationAppServiceTests`, `AudioPrivacyModelTests` e os testes de usuários e notificações que usam `IdentityTestHost` para PostgreSQL | Decisão do desenvolvedor: continuam em SQLite em memória |
+| Testes automatizados em PostgreSQL e Testcontainers | Decisão do desenvolvedor: todos os testes ficam em SQLite; só a aplicação usa PostgreSQL e Docker |
 | Caractere nulo (U+0000) em textos recebidos | PostgreSQL o rejeita; nenhum caso real foi observado |
+| Reentrega de mensagem do WhatsApp quando o banco fica fora por mais tempo que as tentativas automáticas | Risco aceito pelo desenvolvedor; fica para outra tarefa |
 | Alterar Domain, regras de negócio, contratos de repositório e autenticação | PRD seção 5 |
 
 ---
@@ -61,18 +62,20 @@ O MeetingAgent persiste em SQLite (arquivo `.db`), que não suporta múltiplas i
 
 ## Answers
 
-- Q1 Versão do PostgreSQL (2026-12-18): "PG 19 em tudo" - criteria PG-26, PG-35
+- Q1 Versão do PostgreSQL (2026-12-18): "PG 19 em tudo" - criteria PG-26
 - Q2 Arquivos de deploy (2026-12-18): "Criar só o compose" - criteria PG-25; Out of Scope
 - Q3 E-mail do administrador (2026-12-18): "UserAdmin__InitialAdminEmail" - criteria PG-19, PG-21
-- Q4 Testes em SQLite (2026-12-18): "Manter o Sqlite para testes" - criteria PG-38; Out of Scope
+- Q4 Testes em SQLite (2026-12-18): "Manter o Sqlite para testes" - criteria PG-35, PG-38; Out of Scope
 - Q5 Textos acima do limite: "Coluna text sem limite (Recommended)" - criteria PG-16
-- Q6 Imagem do banco: "postgres:19.0-alpine3.25 (Recommended)" - criteria PG-26, PG-35
+- Q6 Imagem do banco: "postgres:19.0-alpine3.25 (Recommended)" - criteria PG-26
 - Q7 Banco com `dotnet run`: "Override versionado (Recommended)" - criteria PG-33
 - Q8 `deploy-azure.md`: "Reescrever a seção de banco (Recommended)" - criteria PG-45
 - Q9 E-mail do administrador e RG-ADM.5 atualizada (2026-12-23): "1. sim" - criteria PG-19, PG-21, PG-46
-- Q10 `DatabaseSeederTests` em PostgreSQL (2026-12-23): "2. não" - criteria PG-38, PG-39; Out of Scope
+- Q10 `DatabaseSeederTests` em PostgreSQL (2026-12-23): "2. não" - criteria PG-35; Out of Scope
 - Q11 Só credenciais `POSTGRES_*`, sem `DB_USER` e `DB_PASSWORD` (2026-12-23): "3. não" - criteria PG-29, PG-32
 - Q12 Lista N1 a N6 do que nunca pode acontecer (2026-12-23): "4. sim" - criteria PG-16, PG-18, PG-20, PG-23, PG-30, PG-31
+- Q13 Testes e risco de queda longa do banco (2026-12-23): "1. não, todos os testes devem ficar em sqlite, apenas a apliação em postgres+ docker" - criteria PG-35, PG-36, PG-37, PG-38, PG-39, PG-44; Out of Scope
+- Q14 Perda de mensagem em queda longa do banco e aprovação da spec ajustada e das etapas (2026-12-23): "1. a 2. sim" - criteria PG-18; Out of Scope
 
 ## User Stories
 
@@ -110,7 +113,7 @@ O MeetingAgent persiste em SQLite (arquivo `.db`), que não suporta múltiplas i
 10. **PG-15** The system SHALL NOT adicionar FKs, índices ou tabelas que o modelo atual não declara.
 11. **PG-16** The system SHALL armazenar como `text`, sem limite, `Message.Content` e `ActionTaken`; `Meeting.Title`, `MeetingType`, `Description`, `MeetingLink` e `ExternalCalendarEventId`; os textos de `Meeting.Context`; `ContactName`, `CompanyName`, `Email` e `PhoneNumber` de `Client`; `Notification.Message`; e `AuditLog.Details`.
 
-**Independent Test**: testes de persistência em PostgreSQL real aplicam `MigrateAsync` e inspecionam `information_schema` e `pg_indexes`.
+**Independent Test**: subir o compose e inspecionar `information_schema` e `pg_indexes`, gravando e lendo registros pela aplicação.
 
 ---
 
@@ -154,19 +157,19 @@ O MeetingAgent persiste em SQLite (arquivo `.db`), que não suporta múltiplas i
 
 ---
 
-### P1: Testes de persistência em PostgreSQL ⭐ MVP
+### P1: Testes automatizados em SQLite ⭐ MVP
 
-**User Story**: Como desenvolvedor, quero testar repositórios contra PostgreSQL real, para pegar diferenças de provider.
+**User Story**: Como desenvolvedor, quero que todos os testes continuem em SQLite em memória, para rodá-los sem Docker.
 
 **Acceptance Criteria**:
 
-1. **PG-35** The system SHALL executar `MeetingRepositoryTests` com `UseNpgsql` em um container PostgreSQL via Testcontainers, com a imagem `postgres:19.0-alpine3.25`.
-2. **PG-36** WHEN a execução de testes inicia THEN the system SHALL subir um único container, e cada teste SHALL usar um banco próprio com o schema criado por `MigrateAsync`.
-3. **PG-37** WHEN a execução termina THEN the system SHALL remover o container.
-4. **PG-38** The system SHALL manter os testes que não usam banco, e `DatabaseSeederTests`, `NotificationAppServiceTests`, `AudioPrivacyModelTests`, `NotificationServiceTests` e `UserAdminServiceTests` em SQLite em memória, sem exigir Docker.
-5. **PG-39** The system SHALL cobrir a baseline com testes dos critérios do schema e da aplicação das migrations em PostgreSQL, no módulo `Persistence`, e o seed com `DatabaseSeederTests` em SQLite em memória.
+1. **PG-35** The system SHALL manter `MeetingRepositoryTests`, `DatabaseSeederTests`, `NotificationAppServiceTests`, `AudioPrivacyModelTests`, `NotificationServiceTests` e `UserAdminServiceTests` em SQLite em memória.
+2. **PG-36** The system SHALL NOT referenciar Testcontainers nem abrir conexão com PostgreSQL no projeto de testes.
+3. **PG-37** The system SHALL referenciar `Microsoft.EntityFrameworkCore.Sqlite` somente em `MeetingAgent.Tests.csproj`.
+4. **PG-38** WHEN `dotnet test` roda com o Docker desligado THEN the system SHALL concluir todos os testes com sucesso.
+5. **PG-39** WHEN a baseline é aplicada ao PostgreSQL do compose THEN the system SHALL apresentar as tabelas, os índices, as FKs e os tipos de PG-07 a PG-16, conferidos por consulta ao catálogo do banco antes da conclusão.
 
-**Independent Test**: `dotnet test` com Docker ligado.
+**Independent Test**: `dotnet test` com o Docker desligado; consulta ao catálogo com o compose no ar.
 
 ---
 
@@ -178,13 +181,13 @@ O MeetingAgent persiste em SQLite (arquivo `.db`), que não suporta múltiplas i
 
 1. **PG-40** The system SHALL NOT mencionar SQLite, `meetingagent.db`, `/home/data` de banco ou `Data Source` em `README.md`, `CLAUDE.md`, `deploy-azure.md`, `.env.example`, `.gitignore`, `.dockerignore` e `.claude/rules/TestingConventions.md`, exceto a ressalva dos testes mantidos em SQLite.
 2. **PG-41** The system SHALL atualizar `.specs/features/ai-development-harness/spec.md` para o provider PostgreSQL.
-3. **PG-42** The system SHALL documentar backup com `pg_dump` e restore com `psql` ou `pg_restore`, gravando o arquivo fora do volume do banco e sem senha nos comandos.
+3. **PG-42** The system SHALL documentar backup com `pg_dump -Fc` e restore com `pg_restore --clean --if-exists`, com o `app` parado durante o restore, gravando o arquivo fora do volume do banco e sem senha nos comandos.
 4. **PG-43** The system SHALL remover a senha do administrador do `deploy-azure.md` e documentar `UserAdmin__InitialAdminEmail`.
-5. **PG-44** The system SHALL descrever em `TestingConventions.md` PostgreSQL via Testcontainers para testes de persistência.
+5. **PG-44** The system SHALL manter em `TestingConventions.md` os testes de repositório em SQLite em memória e registrar que a aplicação usa PostgreSQL.
 6. **PG-45** The system SHALL reescrever a seção de banco do `deploy-azure.md` para um PostgreSQL externo já existente, informado por App Settings, sem ensinar a provisioná-lo.
 7. **PG-46** The system SHALL atualizar RG-ADM.5 em `regras-negocio.md` e o `README.md` para o e-mail do administrador vindo de `UserAdmin:InitialAdminEmail`.
 
-**Independent Test**: `grep -ri sqlite` limitado aos testes mantidos em SQLite, ao projeto de testes e à ressalva documentada.
+**Independent Test**: `git grep -i sqlite`, sem contar `docs/planos/` e `.specs/`, limitado ao projeto de testes e à ressalva documentada.
 
 ---
 
@@ -201,7 +204,7 @@ Só o que o `prd.md` diz e este spec muda; cada item foi decidido pelo desenvolv
 | `deploy/user-data.sh` e `DEPLOY-AWS.md` atualizados | Não existem; não criados | y: "Criar só o compose" |
 | `DEPLOY-AZURE.md` | Arquivo real `deploy-azure.md` | y: verificado |
 | Não modificar Application | `UserAdminOptions` (Application) ganha `InitialAdminEmail` | y: "UserAdmin__InitialAdminEmail" |
-| Atualizar os nove usos em `MeetingRepositoryTests.cs`; sem SQLite residual; sem dois providers | Só `MeetingRepositoryTests` migra; `Microsoft.EntityFrameworkCore.Sqlite` e `Microsoft.Data.Sqlite` ficam só no projeto de testes, para 3 arquivos | y: "Manter o Sqlite para testes", Q10 |
+| Atualizar os nove usos em `MeetingRepositoryTests.cs`; sem SQLite residual; sem dois providers | Nenhum teste migra; os pacotes do SQLite ficam só no projeto de testes | y: Q13 |
 
 ## Sources
 
@@ -213,6 +216,6 @@ Só o que o `prd.md` diz e este spec muda; cada item foi decidido pelo desenvolv
 
 ## Success Criteria
 
-- [ ] `dotnet build MeetingAgent.slnx` e `dotnet test` completos verdes com Docker ligado.
-- [ ] `docker compose -f deploy/docker-compose.yml up` sobe app e banco saudáveis, migra, semeia e persiste após reinício.
-- [ ] `git grep -i sqlite` só encontra os testes mantidos em SQLite, o projeto de testes e a ressalva documentada.
+- [ ] `dotnet build MeetingAgent.slnx` e `dotnet test` completos verdes com Docker desligado.
+- [ ] `docker compose --env-file .env -f deploy/docker-compose.yml up` sobe app e banco saudáveis, migra, semeia e persiste após reinício.
+- [ ] `git grep -i sqlite`, sem contar `docs/planos/` e `.specs/`, só encontra o projeto de testes e a ressalva documentada.
